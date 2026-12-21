@@ -86,20 +86,18 @@ def clean_image(source: Path, destination: Path) -> int:
             for x, rgba in enumerate(right_edge):
                 image.putpixel((image.width - 6 + x, y), rgba)
 
-        # Assemble one clean sample of each unique tag used by unit cards.
+        # Use only Kai Rider's six Gist-listed tags, in their recorded order.
         selections = [
-            ("units-albowtross-hidden-V.png", (101, 299, 200, 333)),  # ORDER
             ("units-behemot-bomber-hidden-V.png", (153, 299, 252, 333)),  # CHAOS
             ("units-dead-V.png", (205, 299, 304, 333)),  # DEAD
-            ("units-albowtross-hidden-V.png", (204, 299, 303, 333)),  # FLYING
-            ("units-albowtross-hidden-V.png", (307, 299, 406, 333)),  # LIGHT
-            ("units-enslaved-giant-V.png", (307, 299, 406, 333)),  # HEAVY
-            ("units-enslaved-giant-V.png", (204, 299, 303, 333)),  # GIANT
             ("units-magikill-V.png", (307, 299, 406, 333)),  # MAGIC
+            ("units-enslaved-giant-V.png", (204, 299, 303, 333)),  # GIANT
+            ("units-miner-V.png", (257, 299, 356, 333)),  # HEAVY
+            ("../Generals/generals-atreyos1-V.png", (307, 299, 406, 333)),  # GENERAL
         ]
         chips = []
         for filename, box in selections:
-            with Image.open(ROOT / "cards" / "Units" / filename) as unit_card:
+            with Image.open(ROOT / "cards" / ("Generals" if filename.startswith("../") else "Units") / filename.removeprefix("../Generals/")) as unit_card:
                 chip = unit_card.convert("RGBA").crop(box)
             chip_mask = Image.new("L", chip.size, 0)
             ImageDraw.Draw(chip_mask).rounded_rectangle((0, 0, chip.width - 1, chip.height - 1), radius=5, fill=255)
