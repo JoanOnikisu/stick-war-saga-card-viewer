@@ -132,7 +132,8 @@
     .label-name { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .badge { flex: none; padding: 3px 7px; border: 1px solid #294752; border-radius: 999px; background: #1a3039; color: #93e8ee; font-size: .65rem; font-weight: 850; letter-spacing: .03em; }
     .badge.hidden { border-color: #4a3654; background: #33253c; color: #e1b4ff; }
-    .badge.campaign { border-color: #66512d; background: #3d321f; color: #ffd27b; }
+    .badge.campaign { border-color: #386c3e; background: #1d3a27; color: #9bea9b; }
+    .badge.special { border-color: #355c75; background: #1b3445; color: #8ed8ff; }
     .empty { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed #3c5664; border-radius: 16px; background: #121f28aa; color: var(--muted); text-align: center; }
     footer { margin: 34px 0 2px; color: #82949e; font-size: .82rem; text-align: center; }
 
@@ -232,7 +233,7 @@
             button.setAttribute('aria-label', `${flipped ? 'Show front of' : 'Flip'} ${card.name}`);
           });
           const label = document.createElement('div'); label.className = 'label';
-          label.innerHTML = `<span class="label-name" title="${esc(card.name)}">${esc(card.name)}</span>${card.hidden ? '<span class="badge hidden">Hidden</span>' : ''}${card.campaign ? '<span class="badge campaign">Campaign</span>' : ''}${card.copies > 1 ? `<span class="badge">×${card.copies}</span>` : ''}`;
+          label.innerHTML = `<span class="label-name" title="${esc(card.name)}">${esc(card.name)}</span>${card.hidden ? '<span class="badge hidden">Hidden</span>' : ''}${card.campaign ? '<span class="badge campaign">Campaign</span>' : ''}${card.special ? '<span class="badge special">Special</span>' : ''}${card.copies > 1 ? `<span class="badge">×${card.copies}</span>` : ''}`;
           article.append(button, label); grid.append(article);
         });
       }
