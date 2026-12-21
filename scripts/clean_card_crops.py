@@ -11,7 +11,7 @@ import argparse
 from collections import deque
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = Path("/storage/emulated/0/Pictures/CardViewer/cards")
@@ -75,38 +75,16 @@ def clean_image(source: Path, destination: Path) -> int:
     mask = connected_backdrop_mask(image)
     image.putalpha(Image.frombytes("L", image.size, mask))
 
-    # Keep only Kai Rider's original tags, scaled inside a clean white card.
+    # Clear only Kai Rider's tag strip so it can be edited manually later.
     if kai_tags is not None:
-        image = Image.new("RGBA", image.size, (0, 0, 0, 0))
-        draw = ImageDraw.Draw(image)
-        draw.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=13, fill=(36, 38, 40, 255))
-        draw.rounded_rectangle((5, 5, image.width - 6, image.height - 6), radius=9, fill=(242, 243, 244, 255))
-        tag_mask = Image.new("L", kai_tags.size, 0)
-        mask_draw = ImageDraw.Draw(tag_mask)
-        tag_boxes = [
-            (0, 0, 73, 34), (80, 0, 176, 34), (183, 0, 280, 34),
-            (286, 0, 384, 34), (390, 0, 488, 34), (495, 0, 594, 34),
-        ]
-        for box in tag_boxes:
-            mask_draw.rounded_rectangle(box, radius=6, fill=255)
-        kai_tags.putalpha(tag_mask)
-        target_width = image.width - 28
-        target_height = round(kai_tags.height * target_width / kai_tags.width)
-        kai_tags = kai_tags.resize((target_width, target_height), Image.Resampling.LANCZOS)
-        tag_left = (image.width - target_width) // 2
-        tag_top = (image.height - target_height) // 2
-        image.alpha_composite(kai_tags, (tag_left, tag_top))
-        # The screenshot clips the first pill at the screen edge; restore its
-        # complete label while keeping the original color and tag proportions.
-        first_width = round(73 * target_width / 594)
-        draw = ImageDraw.Draw(image)
-        draw.rounded_rectangle((tag_left, tag_top, tag_left + first_width, tag_top + target_height), radius=5, fill=(183, 0, 164, 255))
-        font_path = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
-        font = ImageFont.truetype(font_path, 12)
-        label = "CHAOS"
-        box = draw.textbbox((0, 0), label, font=font)
-        text_width, text_height = box[2] - box[0], box[3] - box[1]
-        draw.text((tag_left + (first_width - text_width) / 2, tag_top + (target_height - text_height) / 2 - box[1]), label, font=font, fill=(255, 255, 255, 255))
+        left_edge = [image.getpixel((x, 298)) for x in range(6)]
+        right_edge = [image.getpixel((image.width - 6 + x, 298)) for x in range(6)]
+        image.paste((182, 184, 185, 255), (0, 299, image.width, 348))
+        for y in range(299, 348):
+            for x, rgba in enumerate(left_edge):
+                image.putpixel((x, y), rgba)
+            for x, rgba in enumerate(right_edge):
+                image.putpixel((image.width - 6 + x, y), rgba)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     image.save(destination, format="PNG", optimize=True)
