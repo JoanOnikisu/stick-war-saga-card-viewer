@@ -1,7 +1,13 @@
 # Stick War: Saga Card Viewer
 
-A static card browser with category filters, search, and a front-to-back flip.
+A static card browser with category filters, search, and an animated front-to-back flip.
 
-The viewer is a work in progress. Card coverage and screenshot crops are still being refined. Campaign enchantments currently show a front image only; their reverse side is identified when flipped.
+The viewer is a work in progress. Cards use aligned 508 × 606 PNG crops with the blue screenshot background removed. Campaign enchantments currently show a front image only; their reverse side is identified when flipped.
 
-Open `index.html` locally, or use the GitHub Pages site. Crops use a shared 602 × 620 canvas so front and reverse sides stay aligned.
+Open `index.html` locally, or use the GitHub Pages site. To regenerate crops from the source screenshots without changing them, run:
+
+```sh
+python scripts/clean_card_crops.py
+```
+
+The script reads the original screenshots from `/storage/emulated/0/Pictures/CardViewer/cards/` and writes processed images to `../card-viewer-processed/` by default. You can override either path with `--input` and `--output`.
