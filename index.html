@@ -136,11 +136,12 @@
     .missing .mark { color: var(--orange); font-size: 1.8rem; }
     .missing strong { font-size: .96rem; }
     .missing span:last-child { color: var(--muted); font-size: .82rem; }
-    .label { display: flex; min-height: 43px; align-items: flex-start; gap: 6px; padding: 9px 2px 0; font-size: .91rem; font-weight: 750; line-height: 1.25; }
-    .label-name { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .label { display: flex; min-height: 43px; flex-wrap: wrap; align-items: flex-start; gap: 6px; padding: 9px 2px 0; font-size: .91rem; font-weight: 750; line-height: 1.25; }
+    .label-name { display: -webkit-box; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .badge { flex: none; padding: 3px 7px; border: 1px solid #294752; border-radius: 999px; background: #1a3039; color: #93e8ee; font-size: .65rem; font-weight: 850; letter-spacing: .03em; }
     .badge.hidden { border-color: #4a3654; background: #33253c; color: #e1b4ff; }
     .badge.campaign { border-color: #386c3e; background: #1d3a27; color: #9bea9b; }
+    .badge.mythic { border-color: #806321; background: linear-gradient(135deg, #4d3b15, #352910); color: #ffe28a; box-shadow: inset 0 1px 0 #fff2b426; }
     .badge.special { border-color: #355c75; background: #1b3445; color: #8ed8ff; }
     .empty { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed #3c5664; border-radius: 16px; background: #121f28aa; color: var(--muted); text-align: center; }
     footer { margin: 34px 0 2px; color: #82949e; font-size: .82rem; text-align: center; }
@@ -188,6 +189,18 @@
     (() => {
       const categories = ['Units', 'Enchants', 'Spells', 'Generals'];
       const data = Array.isArray(window.CARD_DATA) ? window.CARD_DATA : [];
+      const campaignLevel = { I: 1, II: 2, III: 3 };
+      const campaignEnchants = data.filter(card => card.category === 'Enchants' && card.campaign)
+        .map(card => {
+          const match = card.name.match(/^(.*) (I|II|III)$/);
+          return { card, base: match ? match[1] : card.name, level: match ? campaignLevel[match[2]] : 0 };
+        })
+        .sort((a, b) => a.base.localeCompare(b.base) || a.level - b.level || a.card.name.localeCompare(b.card.name))
+        .map(item => item.card);
+      const enchantOrder = [
+        ...data.filter(card => card.category === 'Enchants' && !card.campaign),
+        ...campaignEnchants
+      ];
       let active = categories[0];
       const nav = document.querySelector('#categories');
       const grid = document.querySelector('#grid');
@@ -224,7 +237,7 @@
       });
       function render() {
         const query = search.value.trim().toLocaleLowerCase();
-        const categoryCards = data.filter(card => card.category === active);
+        const categoryCards = (active === 'Enchants' ? enchantOrder : data.filter(card => card.category === active));
         const visible = categoryCards.filter(card => !query || card.name.toLocaleLowerCase().includes(query));
         for (const [name, tab] of tabs) tab.querySelector('.tab-count').textContent = data.filter(card => card.category === name).length;
         count.textContent = query ? `${visible.length} of ${categoryCards.length} cards` : `${categoryCards.length} ${categoryCards.length === 1 ? 'card' : 'cards'}`;
@@ -246,7 +259,7 @@
             button.setAttribute('aria-label', `${flipped ? 'Show front of' : 'Flip'} ${card.name}`);
           });
           const label = document.createElement('div'); label.className = 'label';
-          label.innerHTML = `<span class="label-name" title="${esc(card.name)}">${esc(card.name)}</span>${card.hidden ? '<span class="badge hidden">Hidden</span>' : ''}${card.campaign ? '<span class="badge campaign">Campaign</span>' : ''}${card.special ? '<span class="badge special">Special</span>' : ''}${card.copies > 1 ? `<span class="badge">×${card.copies}</span>` : ''}`;
+          label.innerHTML = `<span class="label-name" title="${esc(card.name)}">${esc(card.name)}</span>${card.mythic ? '<span class="badge mythic">Mythic</span>' : ''}${card.hidden ? '<span class="badge hidden">Hidden</span>' : ''}${card.campaign ? '<span class="badge campaign">Campaign</span>' : ''}${card.special ? '<span class="badge special">Special</span>' : ''}${card.copies > 1 ? `<span class="badge">×${card.copies}</span>` : ''}`;
           article.append(button, label); grid.append(article);
         });
       }
