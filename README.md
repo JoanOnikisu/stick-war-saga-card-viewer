@@ -2,7 +2,7 @@
 
 A static card browser with category filters, search, and an animated front-to-back flip.
 
-The viewer is a work in progress. Cards use aligned 508 × 606 PNG crops with the blue screenshot background removed. Campaign enchantments currently show a front image only; their reverse side is identified when flipped.
+The viewer is a work in progress. Cards use aligned 508 × 606 PNG crops with the blue screenshot background removed. The Kai Rider reverse is rebuilt from its original screenshot with only its six tags inside the card. Campaign enchantments currently show a front image only; their reverse side is identified when flipped.
 
 Open `index.html` locally, or use the GitHub Pages site. To regenerate crops from the source screenshots without changing them, run:
 

@@ -68,36 +68,45 @@ def clean_image(source: Path, destination: Path) -> int:
     with Image.open(source) as opened:
         if opened.size != (602, 620):
             raise ValueError(f"Unexpected source size {opened.size}: {source}")
-        image = opened.convert("RGBA").crop(CARD_BOX)
+        original = opened.convert("RGBA")
+        image = original.crop(CARD_BOX)
+        kai_tags = original.crop((0, 307, 594, 341)) if source.name == "generals-kai-rider-V.png" else None
 
     mask = connected_backdrop_mask(image)
     image.putalpha(Image.frombytes("L", image.size, mask))
 
-    # Rebuild Kai Rider's six tags from scratch inside the card frame.
-    if source.name == "generals-kai-rider-V.png":
+    # Keep only Kai Rider's original tags, scaled inside a clean white card.
+    if kai_tags is not None:
+        image = Image.new("RGBA", image.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
-        band = (182, 184, 185, 255)
-        draw.rectangle((0, 299, image.width - 1, 347), fill=band)
-        font_path = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
-        font = ImageFont.truetype(font_path, 10)
-        tags = [
-            ("CHAOS", (183, 0, 164, 255)),
-            ("DEAD", (255, 69, 111, 255)),
-            ("MAGIC", (0, 195, 208, 255)),
-            ("GIANT", (255, 174, 0, 255)),
-            ("HEAVY", (255, 151, 0, 255)),
-            ("GENERAL", (150, 150, 150, 255)),
+        draw.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=13, fill=(36, 38, 40, 255))
+        draw.rounded_rectangle((5, 5, image.width - 6, image.height - 6), radius=9, fill=(242, 243, 244, 255))
+        tag_mask = Image.new("L", kai_tags.size, 0)
+        mask_draw = ImageDraw.Draw(tag_mask)
+        tag_boxes = [
+            (0, 0, 73, 34), (80, 0, 176, 34), (183, 0, 280, 34),
+            (286, 0, 384, 34), (390, 0, 488, 34), (495, 0, 594, 34),
         ]
-        gap, horizontal_padding, tag_height = 5, 8, 24
-        widths = [int(draw.textbbox((0, 0), label, font=font)[2] + 2 * horizontal_padding) for label, _ in tags]
-        x = (image.width - sum(widths) - gap * (len(tags) - 1)) // 2
-        top = 311
-        for (label, color), width in zip(tags, widths):
-            draw.rounded_rectangle((x, top, x + width, top + tag_height), radius=6, fill=color)
-            bounds = draw.textbbox((0, 0), label, font=font)
-            text_width, text_height = bounds[2] - bounds[0], bounds[3] - bounds[1]
-            draw.text((x + (width - text_width) / 2, top + (tag_height - text_height) / 2 - bounds[1]), label, font=font, fill=(255, 255, 255, 255))
-            x += width + gap
+        for box in tag_boxes:
+            mask_draw.rounded_rectangle(box, radius=6, fill=255)
+        kai_tags.putalpha(tag_mask)
+        target_width = image.width - 28
+        target_height = round(kai_tags.height * target_width / kai_tags.width)
+        kai_tags = kai_tags.resize((target_width, target_height), Image.Resampling.LANCZOS)
+        tag_left = (image.width - target_width) // 2
+        tag_top = (image.height - target_height) // 2
+        image.alpha_composite(kai_tags, (tag_left, tag_top))
+        # The screenshot clips the first pill at the screen edge; restore its
+        # complete label while keeping the original color and tag proportions.
+        first_width = round(73 * target_width / 594)
+        draw = ImageDraw.Draw(image)
+        draw.rounded_rectangle((tag_left, tag_top, tag_left + first_width, tag_top + target_height), radius=5, fill=(183, 0, 164, 255))
+        font_path = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
+        font = ImageFont.truetype(font_path, 12)
+        label = "CHAOS"
+        box = draw.textbbox((0, 0), label, font=font)
+        text_width, text_height = box[2] - box[0], box[3] - box[1]
+        draw.text((tag_left + (first_width - text_width) / 2, tag_top + (target_height - text_height) / 2 - box[1]), label, font=font, fill=(255, 255, 255, 255))
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     image.save(destination, format="PNG", optimize=True)
