@@ -70,13 +70,13 @@ def clean_image(source: Path, destination: Path) -> int:
             raise ValueError(f"Unexpected source size {opened.size}: {source}")
         original = opened.convert("RGBA")
         image = original.crop(CARD_BOX)
-        kai_tags = original.crop((0, 307, 594, 341)) if source.name == "generals-kai-rider-V.png" else None
+        is_kai_rider = source.name == "generals-kai-rider-V.png"
 
     mask = connected_backdrop_mask(image)
     image.putalpha(Image.frombytes("L", image.size, mask))
 
     # Clear only Kai Rider's tag strip so it can be edited manually later.
-    if kai_tags is not None:
+    if is_kai_rider:
         left_edge = [image.getpixel((x, 298)) for x in range(6)]
         right_edge = [image.getpixel((image.width - 6 + x, 298)) for x in range(6)]
         image.paste((182, 184, 185, 255), (0, 299, image.width, 348))
@@ -85,6 +85,37 @@ def clean_image(source: Path, destination: Path) -> int:
                 image.putpixel((x, y), rgba)
             for x, rgba in enumerate(right_edge):
                 image.putpixel((image.width - 6 + x, y), rgba)
+
+        # Assemble one clean sample of each unique tag used by unit cards.
+        selections = [
+            ("units-albowtross-hidden-V.png", (101, 299, 200, 333)),  # ORDER
+            ("units-behemot-bomber-hidden-V.png", (153, 299, 252, 333)),  # CHAOS
+            ("units-dead-V.png", (205, 299, 304, 333)),  # DEAD
+            ("units-albowtross-hidden-V.png", (204, 299, 303, 333)),  # FLYING
+            ("units-albowtross-hidden-V.png", (307, 299, 406, 333)),  # LIGHT
+            ("units-enslaved-giant-V.png", (307, 299, 406, 333)),  # HEAVY
+            ("units-enslaved-giant-V.png", (204, 299, 303, 333)),  # GIANT
+            ("units-magikill-V.png", (307, 299, 406, 333)),  # MAGIC
+        ]
+        chips = []
+        for filename, box in selections:
+            with Image.open(ROOT / "cards" / "Units" / filename) as unit_card:
+                chip = unit_card.convert("RGBA").crop(box)
+            chip_mask = Image.new("L", chip.size, 0)
+            ImageDraw.Draw(chip_mask).rounded_rectangle((0, 0, chip.width - 1, chip.height - 1), radius=5, fill=255)
+            chip.putalpha(chip_mask)
+            chips.append(chip)
+        gap = 2
+        target_width = image.width - 28
+        scale = (target_width - gap * (len(chips) - 1)) / sum(chip.width for chip in chips)
+        chip_height = round(chips[0].height * scale)
+        x = (image.width - target_width) // 2
+        y = 313
+        for chip in chips:
+            chip_width = round(chip.width * scale)
+            chip = chip.resize((chip_width, chip_height), Image.Resampling.LANCZOS)
+            image.alpha_composite(chip, (x, y))
+            x += chip_width + gap
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     image.save(destination, format="PNG", optimize=True)
