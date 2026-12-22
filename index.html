@@ -144,7 +144,9 @@
     .badge.mythic { border-color: #806321; background: linear-gradient(135deg, #4d3b15, #352910); color: #ffe28a; box-shadow: inset 0 1px 0 #fff2b426; }
     .badge.special { border-color: #355c75; background: #1b3445; color: #8ed8ff; }
     .empty { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed #3c5664; border-radius: 16px; background: #121f28aa; color: var(--muted); text-align: center; }
-    footer { margin: 34px 0 2px; color: #82949e; font-size: .82rem; text-align: center; }
+    footer { display: grid; gap: 9px; margin: 34px 0 2px; color: #82949e; font-size: .82rem; text-align: center; }
+    footer a { color: #9bd7d5; text-decoration-color: #4f7778; text-underline-offset: 3px; }
+    footer a:hover { color: #d3fffa; }
 
     @media (max-width: 760px) {
       .shell { padding-top: 20px; }
@@ -182,7 +184,10 @@
       <label class="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search cards…" autocomplete="off" aria-label="Search cards"><button class="clear-search" id="clear-search" type="button" aria-label="Clear search" hidden>×</button></label>
     </section>
     <main><section class="grid" id="grid" aria-live="polite"></section></main>
-    <footer>Tap a card to flip. Cards without a reverse image are identified when opened.</footer>
+    <footer>
+      <div>Tap a card to flip. Cards without a reverse image are identified when opened.</div>
+      <div>Community resource suggestion: <a href="https://minhbruh-minhbip.github.io/Stick-War-Saga-Deck-Builder/" target="_blank" rel="noopener noreferrer">Stick War: Saga Deck Builder</a> <span>(fan-made)</span></div>
+    </footer>
   </div>
   <script src="cards.js"></script>
   <script>
