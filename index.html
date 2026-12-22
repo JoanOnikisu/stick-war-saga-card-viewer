@@ -118,6 +118,14 @@
     }
     .clear-search:hover { background: #263a46; color: white; }
     .clear-search[hidden] { display: none; }
+    .tag-filter { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 3px 2px 0; }
+    .tag-filter-label { margin-right: 3px; color: #9aadb9; font-size: .78rem; font-weight: 750; }
+    .tag-chip, .clear-tags { min-height: 31px; padding: 4px 10px; border: 1px solid #354d5b; border-radius: 999px; background: #0b151d; color: #b7c5cc; font: 750 .75rem/1.2 system-ui, sans-serif; cursor: pointer; transition: color .16s ease, background .16s ease, border-color .16s ease; }
+    .tag-chip:hover, .clear-tags:hover { border-color: #8ba2ad; color: white; }
+    .tag-chip[aria-pressed="true"] { border-color: #b4ed43; background: #29391a; color: #d5fa91; box-shadow: inset 0 0 0 1px #b4ed4325; }
+    .clear-tags { border-color: transparent; background: transparent; color: #8ca4b1; }
+    .clear-tags[hidden] { display: none; }
+    .tag-chip:focus-visible, .clear-tags:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
     main { padding-top: 24px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr)); align-items: start; gap: 20px 16px; }
@@ -182,6 +190,7 @@
     <section class="toolbar" aria-label="Card controls">
       <nav id="categories" role="tablist" aria-label="Card categories"></nav>
       <label class="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search cards…" autocomplete="off" aria-label="Search cards"><button class="clear-search" id="clear-search" type="button" aria-label="Clear search" hidden>×</button></label>
+      <div class="tag-filter" id="tag-filter" role="group" aria-label="Filter cards by tags"><span class="tag-filter-label">Tags</span></div>
     </section>
     <main><section class="grid" id="grid" aria-live="polite"></section></main>
     <footer>
@@ -212,10 +221,34 @@
       const search = document.querySelector('#search');
       const clearSearch = document.querySelector('#clear-search');
       const count = document.querySelector('#count');
+      const tagFilter = document.querySelector('#tag-filter');
+      const selectedTags = new Set();
+      const tagFields = [['Hidden', 'hidden'], ['Campaign', 'campaign'], ['Mythic', 'mythic'], ['Special', 'special']];
+      const availableTags = tagFields.filter(([, field]) => data.some(card => card[field]));
+      const tagButtons = new Map();
       const tabs = new Map();
       const esc = value => String(value).replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[char]));
+      availableTags.forEach(([tag]) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = `tag-chip ${tag.toLowerCase()}`; button.textContent = tag;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => {
+          if (selectedTags.has(tag)) selectedTags.delete(tag); else selectedTags.add(tag);
+          button.setAttribute('aria-pressed', String(selectedTags.has(tag))); render();
+          tagFilter.querySelector('.clear-tags').hidden = selectedTags.size === 0;
+        });
+        tagFilter.append(button); tagButtons.set(tag, button);
+      });
+      const clearTags = document.createElement('button');
+      clearTags.type = 'button'; clearTags.className = 'clear-tags'; clearTags.textContent = 'Clear'; clearTags.setAttribute('aria-label', 'Clear tag filters'); clearTags.hidden = true;
+      clearTags.addEventListener('click', () => {
+        selectedTags.clear();
+        for (const button of tagButtons.values()) button.setAttribute('aria-pressed', 'false');
+        clearTags.hidden = true; render();
+      });
+      tagFilter.append(clearTags);
       categories.forEach((name, index) => {
         const tab = document.createElement('button');
         tab.type = 'button'; tab.setAttribute('role', 'tab');
@@ -243,9 +276,13 @@
       function render() {
         const query = search.value.trim().toLocaleLowerCase();
         const categoryCards = (active === 'Enchants' ? enchantOrder : data.filter(card => card.category === active));
-        const visible = categoryCards.filter(card => !query || card.name.toLocaleLowerCase().includes(query));
+        const visible = categoryCards.filter(card =>
+          (!query || card.name.toLocaleLowerCase().includes(query)) &&
+          [...selectedTags].every(tag => { const field = tagFields.find(([label]) => label === tag)[1]; return Boolean(card[field]); })
+        );
         for (const [name, tab] of tabs) tab.querySelector('.tab-count').textContent = data.filter(card => card.category === name).length;
-        count.textContent = query ? `${visible.length} of ${categoryCards.length} cards` : `${categoryCards.length} ${categoryCards.length === 1 ? 'card' : 'cards'}`;
+        const filtered = Boolean(query || selectedTags.size);
+        count.textContent = filtered ? `${visible.length} of ${categoryCards.length} cards` : `${categoryCards.length} ${categoryCards.length === 1 ? 'card' : 'cards'}`;
         clearSearch.hidden = !search.value; grid.replaceChildren();
         if (!visible.length) { const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'No cards found.'; grid.append(empty); return; }
         visible.forEach((card, index) => {
